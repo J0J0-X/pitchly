@@ -1,5 +1,5 @@
 /**
- * Pitchly — Canvas Visualizer
+ * TunerLite — Canvas Visualizer
  *
  * Two visual modes drawn onto a single <canvas>:
  *  1. Waveform (oscilloscope) — drawn when listening

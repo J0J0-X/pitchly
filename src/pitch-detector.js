@@ -1,5 +1,5 @@
 /**
- * Pitchly — Pitch Detector
+ * TunerLite — Pitch Detector
  *
  * Captures microphone audio via the Web Audio API and detects the
  * fundamental frequency using a YIN-inspired autocorrelation algorithm.

@@ -1,6 +1,6 @@
 {
-  "name": "Pitchly — Real-Time Pitch Detector",
-  "short_name": "Pitchly",
+  "name": "TunerLite — Real-Time Pitch Detector",
+  "short_name": "TunerLite",
   "description": "Real-time musical pitch detection for instrumentalists and vocalists. Identify notes instantly with your microphone.",
   "start_url": "./",
   "display": "standalone",

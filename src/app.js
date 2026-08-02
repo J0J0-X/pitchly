@@ -1,5 +1,5 @@
 /**
- * Pitchly — Main Application Controller
+ * TunerLite — Main Application Controller
  *
  * Wires together:
  *  - PitchDetector (audio engine)
@@ -270,7 +270,7 @@ function handleSilence() {
 }
 
 function handleError(err) {
-  console.error("[Pitchly] Audio error:", err);
+  console.error("[TunerLite] Audio error:", err);
   detector.stop();
   visualizer.clearAnalyser();
   visualizer.stop();
@@ -513,4 +513,4 @@ el.themeToggle.addEventListener("change", () => {
 // Render empty history
 renderHistory();
 
-console.log('[Pitchly] Initialised. Tap "Start Listening" to begin.');
+console.log('[TunerLite] Initialised. Tap "Start Listening" to begin.');

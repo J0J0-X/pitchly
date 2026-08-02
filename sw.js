@@ -1,10 +1,10 @@
 /**
- * Pitchly Service Worker
+ * TunerLite Service Worker
  * Strategy: Cache-first for shell assets, network-fallback for everything else.
  * The audio processing runs entirely on the main thread — no network needed after install.
  */
 
-const CACHE_NAME = "Pitchly-v1";
+const CACHE_NAME = "TunerLite-v1";
 
 // All files that make up the app shell (offline-capable)
 const SHELL_ASSETS = [

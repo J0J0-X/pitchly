@@ -1,5 +1,5 @@
 /**
- * Pitchly — Note Utilities
+ * TunerLite — Note Utilities
  *
  * Converts raw frequency (Hz) into musical note data:
  *   - Note name (C, C#/Db, D, … B) with octave number
