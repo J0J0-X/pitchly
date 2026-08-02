@@ -1,0 +1,47 @@
+{
+  "name": "Pitchly — Real-Time Pitch Detector",
+  "short_name": "Pitchly",
+  "description": "Real-time musical pitch detection for instrumentalists and vocalists. Identify notes instantly with your microphone.",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#070711",
+  "background_color": "#070711",
+  "lang": "en",
+  "categories": ["music", "utilities"],
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "screenshots": [],
+  "shortcuts": [
+    {
+      "name": "Instrument Mode",
+      "short_name": "Instrument",
+      "description": "Open in Instrument detection mode",
+      "url": "./?mode=instrument"
+    },
+    {
+      "name": "Vocal Mode",
+      "short_name": "Vocal",
+      "description": "Open in Vocal detection mode",
+      "url": "./?mode=vocal"
+    }
+  ]
+}

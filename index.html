@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+
+    <!-- ── SEO & Description ─────────────────────────────────────────────────── -->
+    <title>Pitchly — Real-Time Pitch Detector for Instrumentalists & Vocalists</title>
+    <meta
+      name="description"
+      content="Pitchly detects musical pitch in real time from your microphone. Identify notes instantly for tuning, vocal warm-ups, or ear training. Works offline — installable PWA."
+    />
+    <meta name="keywords" content="pitch detector, tuner, note finder, real-time pitch, vocal pitch, instrument tuner, guitar tuner, PWA" />
+
+    <!-- ── PWA ───────────────────────────────────────────────────────────────── -->
+    <link rel="manifest" href="manifest.json" />
+    <meta name="theme-color" content="#070711" />
+    <meta name="mobile-web-app-capable" content="yes" />
+
+    <!-- ── iOS PWA / Safari ──────────────────────────────────────────────────── -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Pitchly" />
+    <link rel="apple-touch-icon" href="icon-192.png" />
+
+    <!-- ── Icons ─────────────────────────────────────────────────────────────── -->
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+    <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png" />
+
+    <!-- ── Open Graph ────────────────────────────────────────────────────────── -->
+    <meta property="og:title" content="Pitchly — Real-Time Pitch Detector" />
+    <meta property="og:description" content="Identify musical notes in real time from your mic. For instruments and vocals." />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="icon-512.png" />
+
+    <!-- ── Preconnect for Fonts ──────────────────────────────────────────────── -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+
+    <!-- ── Stylesheet ────────────────────────────────────────────────────────── -->
+    <link rel="stylesheet" href="css/index.css" />
+  </head>
+  <body>
+    <!-- ═══════════════════════════════════════════════════════════════════════════
+     APP SHELL
+     ═══════════════════════════════════════════════════════════════════════════ -->
+    <div id="app" class="app" role="main">
+      <!-- ── Settings Panel (slide-up sheet) ───────────────────────────────────── -->
+      <aside id="settingsPanel" class="settings-panel" aria-label="Settings" aria-hidden="true">
+        <div class="settings-handle" aria-hidden="true"></div>
+        <h2>Settings</h2>
+
+        <!-- A4 Reference Pitch -->
+        <div class="setting-group">
+          <label class="setting-label" id="a4Label">Reference Pitch (A4)</label>
+          <div class="segmented-control" id="a4Selector" role="group" aria-labelledby="a4Label">
+            <button data-value="415" type="button" aria-pressed="false">415 Hz</button>
+            <button data-value="432" type="button" aria-pressed="false">432 Hz</button>
+            <button data-value="440" type="button" aria-pressed="true" class="active">440 Hz</button>
+            <button data-value="442" type="button" aria-pressed="false">442 Hz</button>
+            <button data-value="444" type="button" aria-pressed="false">444 Hz</button>
+          </div>
+        </div>
+
+        <!-- Noise Gate Sensitivity -->
+        <div class="setting-group">
+          <label class="setting-label" for="noiseGate">Noise Gate</label>
+          <div class="slider-row">
+            <input type="range" id="noiseGate" min="0.001" max="0.05" step="0.001" value="0.008" aria-label="Noise gate sensitivity" />
+            <span class="slider-label" id="noiseGateVal">Low</span>
+          </div>
+        </div>
+
+        <!-- Sharp / Flat Preference -->
+        <div class="setting-group">
+          <span class="setting-label">Note Display</span>
+          <div class="toggle-row">
+            <span>Sharps (F#)</span>
+            <label class="toggle-switch" aria-label="Use flat names instead of sharp names">
+              <input type="checkbox" id="flatToggle" />
+              <span class="toggle-thumb" aria-hidden="true"></span>
+            </label>
+            <span>Flats (Gb)</span>
+          </div>
+        </div>
+
+        <!-- Theme -->
+        <div class="setting-group">
+          <span class="setting-label">Theme</span>
+          <div class="toggle-row">
+            <span>Dark</span>
+            <label class="toggle-switch" aria-label="Switch to light theme">
+              <input type="checkbox" id="themeToggle" />
+              <span class="toggle-thumb" aria-hidden="true"></span>
+            </label>
+            <span>Light</span>
+          </div>
+        </div>
+
+        <button class="settings-close-btn" id="settingsClose" type="button">Done</button>
+      </aside>
+
+      <!-- Dimming overlay (tapping closes settings) -->
+      <div id="overlay" class="overlay" aria-hidden="true"></div>
+
+      <!-- ── Header ─────────────────────────────────────────────────────────────── -->
+      <header class="app-header">
+        <!-- Logo -->
+        <div class="logo" aria-label="Pitchly">
+          <span class="logo-icon" aria-hidden="true">𝄞</span>
+          <span class="logo-text">Pitchly</span>
+        </div>
+
+        <!-- Mode Selector -->
+        <div class="mode-toggle" role="group" aria-label="Detection mode">
+          <button class="mode-btn active" id="modeInstrument" data-mode="instrument" type="button" aria-pressed="true">Instrument</button>
+          <button class="mode-btn" id="modeVocal" data-mode="vocal" type="button" aria-pressed="false">Vocal</button>
+        </div>
+
+        <!-- Settings trigger -->
+        <button class="icon-btn" id="settingsBtn" type="button" aria-label="Open settings" aria-controls="settingsPanel">⚙</button>
+      </header>
+
+      <!-- ── Main Content Area ──────────────────────────────────────────────────── -->
+      <section class="main-content" aria-live="polite" aria-atomic="false">
+        <!-- ── Error State ─────────────────────────────────────────────────────── -->
+        <div id="errorState" class="state-panel error-state hidden" role="alert">
+          <div class="error-icon" aria-hidden="true">🎤🚫</div>
+          <h2>Microphone Access Denied</h2>
+          <p>
+            Pitchly needs microphone access to detect pitch.<br />
+            Please allow microphone access in your browser settings and try again.
+          </p>
+          <button class="action-btn" id="retryPermission" type="button">Try Again</button>
+        </div>
+
+        <!-- ── Idle State (before listening) ──────────────────────────────────── -->
+        <div id="idleState" class="state-panel idle-state" role="region" aria-label="Idle — tap to start">
+          <div class="mic-pulse-container" aria-hidden="true">
+            <div class="mic-pulse-ring ring1"></div>
+            <div class="mic-pulse-ring ring2"></div>
+            <div class="mic-pulse-ring ring3"></div>
+            <div class="mic-icon">🎤</div>
+          </div>
+          <p class="idle-label">Tap to start listening</p>
+        </div>
+
+        <!-- ── Active Detection State ─────────────────────────────────────────── -->
+        <div id="activeState" class="state-panel active-state hidden" role="region" aria-label="Pitch detection active">
+          <!-- Hero Note Name -->
+          <div class="note-display" id="noteDisplay" aria-label="Detected note">
+            <div class="note-name" id="noteName" aria-live="polite">—</div>
+            <div class="note-octave" id="noteOctave" aria-live="polite"></div>
+          </div>
+
+          <!-- SVG Tuning Meter ─────────────────────────────────────────────────
+           Arc zones (center 160,160 radius 130):
+             -50¢ @ 180° = (30, 160)
+             -20¢ @ 126° = (83.6, 54.8)
+             -8¢  @ 104° = (127.7, 34.1)
+             +8¢  @ 76°  = (192.3, 34.1)
+             +20¢ @ 54°  = (236.4, 54.8)
+             +50¢ @ 0°   = (290, 160)
+           All arcs go counter-clockwise in screen coords (sweep=0)
+      ─────────────────────────────────────────────────────────────────── -->
+          <div class="meter-container">
+            <svg
+              id="tuningMeter"
+              viewBox="0 0 320 185"
+              xmlns="http://www.w3.org/2000/svg"
+              aria-label="Tuning meter showing cents deviation"
+              role="img"
+            >
+              <defs>
+                <!-- Glow filter for needle -->
+                <filter id="needleGlowFilter" x="-50%" y="-50%" width="200%" height="200%">
+                  <feGaussianBlur in="SourceGraphic" stdDeviation="3.5" result="blur" />
+                  <feMerge>
+                    <feMergeNode in="blur" />
+                    <feMergeNode in="SourceGraphic" />
+                  </feMerge>
+                </filter>
+                <!-- In-tune ring glow -->
+                <filter id="ringGlow" x="-30%" y="-30%" width="160%" height="160%">
+                  <feGaussianBlur in="SourceGraphic" stdDeviation="5" result="blur" />
+                  <feMerge>
+                    <feMergeNode in="blur" />
+                    <feMergeNode in="SourceGraphic" />
+                  </feMerge>
+                </filter>
+              </defs>
+
+              <!-- ── Zone 1: Left Red (−50¢ to −20¢) — 180° → 126° ─────────── -->
+              <path
+                d="M 30,160 A 130,130 0 0,0 83.6,54.8"
+                fill="none"
+                stroke="#ef4444"
+                stroke-width="9"
+                stroke-linecap="round"
+                opacity="0.35"
+              />
+              <!-- ── Zone 2: Left Amber (−20¢ to −8¢) — 126° → 104° ──────────── -->
+              <path d="M 83.6,54.8 A 130,130 0 0,0 127.7,34.1" fill="none" stroke="#f59e0b" stroke-width="9" opacity="0.35" />
+              <!-- ── Zone 3: Green Centre (−8¢ to +8¢) — 104° → 76° ──────────── -->
+              <path d="M 127.7,34.1 A 130,130 0 0,0 192.3,34.1" fill="none" stroke="#10b981" stroke-width="9" opacity="0.35" />
+              <!-- ── Zone 4: Right Amber (+8¢ to +20¢) — 76° → 54° ───────────── -->
+              <path d="M 192.3,34.1 A 130,130 0 0,0 236.4,54.8" fill="none" stroke="#f59e0b" stroke-width="9" opacity="0.35" />
+              <!-- ── Zone 5: Right Red (+20¢ to +50¢) — 54° → 0° ─────────────── -->
+              <path
+                d="M 236.4,54.8 A 130,130 0 0,0 290,160"
+                fill="none"
+                stroke="#ef4444"
+                stroke-width="9"
+                stroke-linecap="round"
+                opacity="0.35"
+              />
+
+              <!-- ── Tick marks ─────────────────────────────────────────────────
+               Outer radius 130, inner tick endpoint radius 115
+               180°: outer(30,160)  → inner(45,160)
+               135°: outer(68.1,68.1) → inner(78.7,78.7)   [−25¢]
+               90°:  outer(160,30)  → inner(160,45)          [0¢]
+               45°:  outer(251.9,68.1) → inner(241.3,78.7) [+25¢]
+               0°:   outer(290,160) → inner(275,160)
+          ─────────────────────────────────────────────────────────────────── -->
+              <!-- −50¢ tick -->
+              <line x1="30" y1="160" x2="45" y2="160" stroke="rgba(255,255,255,0.35)" stroke-width="2" stroke-linecap="round" />
+              <!-- −25¢ tick -->
+              <line x1="68.1" y1="68.1" x2="78.7" y2="78.7" stroke="rgba(255,255,255,0.35)" stroke-width="2" stroke-linecap="round" />
+              <!-- 0¢ tick (brighter) -->
+              <line x1="160" y1="30" x2="160" y2="48" stroke="rgba(255,255,255,0.65)" stroke-width="2.5" stroke-linecap="round" />
+              <!-- +25¢ tick -->
+              <line x1="251.9" y1="68.1" x2="241.3" y2="78.7" stroke="rgba(255,255,255,0.35)" stroke-width="2" stroke-linecap="round" />
+              <!-- +50¢ tick -->
+              <line x1="290" y1="160" x2="275" y2="160" stroke="rgba(255,255,255,0.35)" stroke-width="2" stroke-linecap="round" />
+
+              <!-- ── Labels ──────────────────────────────────────────────────── -->
+              <text x="8" y="164" fill="rgba(255,255,255,0.35)" font-size="11" font-family="Inter, sans-serif" font-weight="500">−50</text>
+              <text x="152" y="18" fill="rgba(255,255,255,0.55)" font-size="11" font-family="Inter, sans-serif" font-weight="600">0¢</text>
+              <text x="286" y="164" fill="rgba(255,255,255,0.35)" font-size="11" font-family="Inter, sans-serif" font-weight="500">
+                +50
+              </text>
+
+              <!-- ── Needle Glow (behind real needle) ──────────────────────────
+               Default position: 90° (pointing straight up = 0¢).
+               x2 = 160 + 118*cos(90°) = 160
+               y2 = 160 − 118*sin(90°) = 42
+          ─────────────────────────────────────────────────────────────────── -->
+              <line
+                id="needleGlow"
+                x1="160"
+                y1="160"
+                x2="160"
+                y2="42"
+                stroke="white"
+                stroke-width="8"
+                stroke-linecap="round"
+                opacity="0.12"
+                filter="url(#needleGlowFilter)"
+              />
+
+              <!-- ── Needle (main) ───────────────────────────────────────────── -->
+              <line id="needle" x1="160" y1="160" x2="160" y2="42" stroke="#10b981" stroke-width="2.5" stroke-linecap="round" />
+
+              <!-- ── Pivot dot ───────────────────────────────────────────────── -->
+              <circle cx="160" cy="160" r="8" fill="rgba(255,255,255,0.15)" />
+              <circle cx="160" cy="160" r="5" fill="white" />
+              <circle cx="160" cy="160" r="2.5" fill="#0a0a0f" />
+            </svg>
+
+            <!-- Cents & frequency readouts -->
+            <div class="cents-display" id="centsDisplay" aria-live="polite" aria-label="Cents deviation">0¢</div>
+            <div class="frequency-display" id="freqDisplay" aria-live="polite" aria-label="Frequency in hertz">— Hz</div>
+          </div>
+
+          <!-- Waiting for pitch (bars shown when listening but no note detected yet) -->
+          <div class="listening-indicator" id="listeningIndicator" aria-label="Listening for pitch">
+            <div class="listening-bars" aria-hidden="true">
+              <div class="bar"></div>
+              <div class="bar"></div>
+              <div class="bar"></div>
+              <div class="bar"></div>
+              <div class="bar"></div>
+            </div>
+            <span>Listening…</span>
+          </div>
+        </div>
+        <!-- /activeState -->
+      </section>
+      <!-- /main-content -->
+
+      <!-- ── Bottom Section ─────────────────────────────────────────────────────── -->
+      <section class="bottom-section">
+        <!-- Live Waveform Visualizer -->
+        <canvas id="visualizer" class="visualizer" aria-hidden="true"></canvas>
+
+        <!-- Start / Stop Button -->
+        <button class="listen-btn" id="listenBtn" type="button" aria-label="Start listening for pitch">
+          <span class="listen-icon" id="listenIcon" aria-hidden="true">🎤</span>
+          <span id="listenLabel">Start Listening</span>
+        </button>
+
+        <!-- Note History Log -->
+        <div class="history-section" id="historySection" aria-label="Recent detected notes">
+          <div class="history-header">
+            <span class="history-title">Recent Notes</span>
+            <button class="clear-btn" id="clearHistory" type="button" aria-label="Clear note history">Clear</button>
+          </div>
+          <div class="history-list" id="historyList" role="log" aria-live="polite" aria-label="Note history">
+            <div class="history-empty">No notes detected yet</div>
+          </div>
+        </div>
+      </section>
+      <!-- /bottom-section -->
+
+      <!-- ── PWA Install Prompt ─────────────────────────────────────────────────── -->
+      <div id="installPrompt" class="install-prompt hidden" role="dialog" aria-label="Install Pitchly">
+        <div class="install-content">
+          <span class="install-icon" aria-hidden="true">📲</span>
+          <div>
+            <strong>Install Pitchly</strong>
+            <p>Add to home screen for the best experience</p>
+          </div>
+          <button id="installBtn" class="install-accept-btn" type="button">Install</button>
+          <button id="installDismiss" class="install-dismiss-btn" type="button" aria-label="Dismiss install prompt">✕</button>
+        </div>
+      </div>
+    </div>
+    <!-- /#app -->
+
+    <!-- ── App Entry Point ──────────────────────────────────────────────────────── -->
+    <script type="module" src="src/app.js"></script>
+  </body>
+</html>
